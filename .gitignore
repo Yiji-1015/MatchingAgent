@@ -8,9 +8,3 @@ __pycache__/
 data/
 survey/
 
-# 실행 결과
-evaluation/data/
-evaluation/runs/
-evaluation/reports/
-evaluation/human/
-evaluation/private/

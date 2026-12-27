@@ -58,7 +58,7 @@
 
 ## 평가
 
-같은 임베딩 모델과 검색 색인을 쓰되, 검색 문장을 바꾸지 않고 LLM 하나가 검색 결과에서 바로 상대를 고르는 방식(기준 방식)과 비교했습니다.
+같은 임베딩 모델과 검색 색인을 쓰되, 검색 문장을 바꾸지 않고 LLM 하나가 검색 결과에서 바로 상대를 고르는 방식(기준 방식, `baseline.py`)과 비교했습니다.
 
 | 평가 | 결과 |
 |---|---|
@@ -97,10 +97,10 @@ python -c "from dotenv import load_dotenv; load_dotenv(); from matching_agent.co
 python run_demo.py --message "중고 일렉기타 구합니다" --show-trace
 ```
 
-테스트는 API 키 없이 돌아갑니다.
+같은 글을 기준 방식으로 돌려 비교해 볼 수 있습니다.
 
 ```bash
-python -m unittest discover -s tests
+python baseline.py --message "중고 일렉기타 구합니다"
 ```
 
 ## 데이터
@@ -112,6 +112,6 @@ python -m unittest discover -s tests
 ```text
 matching_agent/   LangGraph 그래프, 노드, 검색
 prompts/          역할별 프롬프트
-evaluation/       평가 코드
-tests/            테스트
+run_demo.py       매칭 에이전트 실행
+baseline.py       비교한 기준 방식
 ```
