@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.ipynb_checkpoints/
+
+# 게시글, 색인, 설문 응답에는 개인정보가 있을 수 있어 올리지 않는다
+data/
+survey/
+
+# 실행 결과
+evaluation/data/
+evaluation/runs/
+evaluation/reports/
+evaluation/human/
+evaluation/private/
