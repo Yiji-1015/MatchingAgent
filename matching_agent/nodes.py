@@ -121,6 +121,7 @@ class MatchingAgentNodes:
             "last_agent": "Orchestrator",
             "messages": detail,
             "history": [AIMessage(content=detail, name="Orchestrator")],
+            "count": 1,
             "trace": self._event("Orchestrator", f"route={route}: {detail}"),
         }
 
@@ -147,6 +148,7 @@ class MatchingAgentNodes:
             "last_agent": "Message_Analyzer",
             "messages": detail,
             "history": [AIMessage(content=detail, name="Message_Analyzer")],
+            "count": 1,
             "trace": self._event("Message_Analyzer", f"route={route}: {detail}"),
         }
 
@@ -166,6 +168,7 @@ class MatchingAgentNodes:
             "last_agent": "Web_Search_Module",
             "messages": detail,
             "history": [AIMessage(content=detail, name="Web_Search_Module")],
+            "count": 1,
             "trace": self._event("Web_Search_Module", f"route={route}: {detail}"),
         }
 
@@ -192,6 +195,7 @@ class MatchingAgentNodes:
             "reformed_query": reformed_query,
             "candidate_hits": [],
             "candidates": [],
+            "selectors_history": [],
             "matched_message": None,
             "matched_username": None,
             "certainty": None,
@@ -199,6 +203,7 @@ class MatchingAgentNodes:
             "last_agent": "Query_Reformer",
             "messages": detail,
             "history": [AIMessage(content=detail, name="Query_Reformer")],
+            "count": 1,
             "trace": self._event("Query_Reformer", f"route={route}: {detail}"),
         }
 
@@ -221,6 +226,7 @@ class MatchingAgentNodes:
             "next_agent": "Selectors",
             "last_agent": "Retrieve",
             "messages": f"Retrieved {len(candidates)} unique candidates.",
+            "count": 1,
             "trace": self._event(
                 "Retrieve",
                 f"queries={len(queries)}, unique_candidates={len(candidates)}",
@@ -232,7 +238,8 @@ class MatchingAgentNodes:
             self.persona_prompt, SubSelectorResponse, state
         )
         return {
-            "selector_results": {"persona": response.opinion},
+            "selectors_history": [f"This is from PersonaMatch\n{response.opinion}"],
+            "count": 1,
             "trace": self._event("PersonaMatch", response.opinion),
         }
 
@@ -242,7 +249,8 @@ class MatchingAgentNodes:
         )
         opinion = f"사용자 역할: {response.user_role}\n후보 평가: {response.candidates}"
         return {
-            "selector_results": {"role": opinion},
+            "selectors_history": [f"This is from RoleMatch\n{opinion}"],
+            "count": 1,
             "trace": self._event("RoleMatch", opinion),
         }
 
@@ -251,17 +259,20 @@ class MatchingAgentNodes:
             self.type_prompt, SubSelectorResponse, state
         )
         return {
-            "selector_results": {"type": response.opinion},
+            "selectors_history": [f"This is from TypeMatch\n{response.opinion}"],
+            "count": 1,
             "trace": self._event("TypeMatch", response.opinion),
         }
 
     @staticmethod
     def _selector_history(state: AgentState) -> list[str]:
-        results = state.get("selector_results", {})
+        """Show parallel opinions in the thesis order: type, role, persona."""
+        opinions = state.get("selectors_history", [])
         return [
-            f"This is from TypeMatch\n{results.get('type', '')}",
-            f"This is from RoleMatch\n{results.get('role', '')}",
-            f"This is from PersonaMatch\n{results.get('persona', '')}",
+            opinion
+            for name in ("TypeMatch", "RoleMatch", "PersonaMatch")
+            for opinion in opinions
+            if opinion.startswith(f"This is from {name}\n")
         ]
 
     def selector(self, state: AgentState) -> dict:
@@ -281,6 +292,7 @@ class MatchingAgentNodes:
             "last_agent": "Selector",
             "messages": detail,
             "history": [AIMessage(content=detail, name="Selector")],
+            "count": 1,
             "trace": self._event("Selector", detail),
         }
 
@@ -296,6 +308,7 @@ class MatchingAgentNodes:
                     "retry_count": retry_count,
                     "fail_or_not": "fail" if exhausted else state.get("fail_or_not", ""),
                     "next_agent": goto,
+                    "count": 1,
                     "trace": self._event(
                         "Evaluator",
                         "No selector result; retry limit reached."
@@ -331,6 +344,7 @@ class MatchingAgentNodes:
             "matched_username": response.matched_username,
             "matched_message": response.matched_message,
             "history": [AIMessage(content=detail, name="Evaluator")],
+            "count": 1,
             "trace": self._event(
                 "Evaluator", f"evaluation={evaluation_number}: {detail}"
             ),

@@ -74,8 +74,8 @@ def build_matching_graph(
     )
     builder.add_node("Retrieve", nodes.retrieve)
 
-    # Fan out in one super-step. selector_results uses a dict reducer, so the
-    # branches can safely write their named assessments concurrently.
+    # Fan out in one super-step. selectors_history has a reducer, so the three
+    # branches can add their opinions at the same time without overwriting.
     builder.add_node("TypeMatch", nodes.type_match, retry_policy=LLM_RETRY_POLICY)
     builder.add_node("RoleMatch", nodes.role_match, retry_policy=LLM_RETRY_POLICY)
     builder.add_node(

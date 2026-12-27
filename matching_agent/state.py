@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import Annotated, Any
+import operator
+from typing import Annotated
 
 from langchain_core.messages import BaseMessage, HumanMessage
 from langgraph.graph.message import add_messages
@@ -33,9 +34,9 @@ class TraceEvent(TypedDict):
     detail: str
 
 
-def merge_dicts(left: dict[str, str], right: dict[str, str]) -> dict[str, str]:
-    """Merge parallel selector outputs using the selector name as the key."""
-    return {**left, **right}
+def add_selector_opinions(left: list[str], right: list[str]) -> list[str]:
+    """Append opinions from the parallel selectors; an empty list starts over."""
+    return left + right if right else []
 
 
 def append_unique_failures(
@@ -62,56 +63,64 @@ class AgentState(TypedDict, total=False):
     parallel selector nodes or accumulated across evaluator retry cycles.
     """
 
+    # Fields from the thesis implementation
     input_message: str
     username: str
+    count: Annotated[int, operator.add]  # nodes executed so far
+    evaluation_count: int
+
     hypernym: str
     matching_target: str
-    analyzed_message: str | None
-    search_info: str | None
-    reformed_queries: list[str]
-    reformed_query: str | None
-    candidate_hits: list[CandidateHit]
-    candidates: list[str]
-    selector_results: Annotated[dict[str, str], merge_dicts]
+
     matched_message: str | None
     matched_username: str | None
     certainty: int | None
     fail_or_not: str
-    evaluation_count: int
-    retry_count: int
-    next_agent: str
-    last_agent: str
+
     messages: str
-    history: Annotated[list[BaseMessage], add_messages]
+    last_agent: str
+    next_agent: str
+
+    analyzed_message: str | None
+    search_info: str | None
+    reformed_query: str | None
+    candidates: list[str]
+
+    selectors_history: Annotated[list[str], add_selector_opinions]
     failure_log: Annotated[list[FailureLog], append_unique_failures]
-    trace: Annotated[list[TraceEvent], list.__add__]
-    metadata: dict[str, Any]
+    history: Annotated[list[BaseMessage], add_messages]
+
+    # Fields added for this version
+    reformed_queries: list[str]
+    candidate_hits: list[CandidateHit]
+    retry_count: int
+    trace: Annotated[list[TraceEvent], operator.add]
 
 
 def get_initial_state(input_message: str, username: str = "Guest") -> AgentState:
     return {
         "input_message": input_message,
         "username": username,
+        "count": 0,
+        "evaluation_count": 0,
         "hypernym": "",
         "matching_target": "",
-        "analyzed_message": None,
-        "search_info": None,
-        "reformed_queries": [],
-        "reformed_query": None,
-        "candidate_hits": [],
-        "candidates": [],
-        "selector_results": {},
         "matched_message": None,
         "matched_username": None,
         "certainty": None,
         "fail_or_not": "",
-        "evaluation_count": 0,
-        "retry_count": 0,
-        "next_agent": "Orchestrator",
-        "last_agent": "User",
         "messages": input_message,
-        "history": [HumanMessage(content=input_message)],
+        "last_agent": "User",
+        "next_agent": "Orchestrator",
+        "analyzed_message": None,
+        "search_info": None,
+        "reformed_query": None,
+        "candidates": [],
+        "selectors_history": [],
         "failure_log": [],
+        "history": [HumanMessage(content=input_message)],
+        "reformed_queries": [],
+        "candidate_hits": [],
+        "retry_count": 0,
         "trace": [{"node": "User", "detail": input_message}],
-        "metadata": {},
     }

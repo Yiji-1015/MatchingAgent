@@ -61,6 +61,8 @@ def main():
     print(result.get("last_agent"))
     print("\n=== Evaluations / Retries ===")
     print(result.get("evaluation_count"), "/", result.get("retry_count"))
+    print("\n=== Executed Nodes ===")
+    print(result.get("count"))
 
     if args.show_trace:
         print("\n=== LangGraph Trace ===")
